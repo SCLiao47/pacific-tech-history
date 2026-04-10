@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pacific Tech History Explorer</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#fafaf9;color:#1a1a18;font-size:15px;line-height:1.6;padding:1.5rem}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;padding:.75rem 0 1rem;align-items:center}
+.btn{font-size:13px;padding:5px 14px;border-radius:8px;border:1px solid #ccc;background:transparent;color:#666;cursor:pointer}
+.btn:hover{background:#f0f0ee}
+.btn.active{background:#fff;border-color:#888;color:#111;font-weight:500}
+.search{flex:1;min-width:160px;max-width:280px;font-size:13px;padding:5px 12px;border-radius:8px;border:1px solid #ccc;background:#fff;color:#111}
+.filter-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1rem;align-items:center}
+.section-label{font-size:11px;font-weight:500;color:#999;letter-spacing:.06em;text-transform:uppercase;margin:0 4px 0 8px;white-space:nowrap}
+.tag{font-size:12px;padding:3px 10px;border-radius:8px;border:1px solid #ddd;background:transparent;color:#666;cursor:pointer}
+.tag.active{font-weight:500;border-color:#888}
+.tag.s-Software.active{background:#E1F5EE;border-color:#9FE1CB;color:#0F6E56}
+.tag.s-Internet.active{background:#E6F1FB;border-color:#B5D4F4;color:#185FA5}
+.tag.s-Telecom.active{background:#FAEEDA;border-color:#FAC775;color:#854F0B}
+.tag.s-EV.active{background:#FAECE7;border-color:#F5C4B3;color:#993C1D}
+.tag.s-Semi.active{background:#EEEDFE;border-color:#CECBF6;color:#3C3489}
+.tag.r-USA.active{background:#EAF3DE;border-color:#C0DD97;color:#3B6D11}
+.tag.r-Japan.active{background:#FBEAF0;border-color:#F4C0D1;color:#993556}
+.tag.r-Taiwan.active{background:#F1EFE8;border-color:#D3D1C7;color:#5F5E5A}
+.stats{font-size:12px;color:#999;padding:.25rem 0 1rem}
+.timeline{position:relative;padding-left:20px}
+.timeline::before{content:'';position:absolute;left:0;top:0;bottom:0;width:1px;background:#e5e5e0}
+.era-header{font-size:11px;font-weight:600;color:#bbb;letter-spacing:.08em;text-transform:uppercase;padding:.75rem 0 .5rem;margin-left:-20px}
+/* sector color palettes */
+.sc-Software{--sc-border:#5DCAA5;--sc-bg:#f0fdf8;--sc-dot:#5DCAA5;--sc-logo-bg:#E1F5EE;--sc-logo-color:#0F6E56}
+.sc-Internet{--sc-border:#85B7EB;--sc-bg:#f0f7fe;--sc-dot:#85B7EB;--sc-logo-bg:#E6F1FB;--sc-logo-color:#185FA5}
+.sc-Telecom{--sc-border:#EF9F27;--sc-bg:#fffbf2;--sc-dot:#EF9F27;--sc-logo-bg:#FAEEDA;--sc-logo-color:#854F0B}
+.sc-EV-Robotics{--sc-border:#F0997B;--sc-bg:#fff8f5;--sc-dot:#F0997B;--sc-logo-bg:#FAECE7;--sc-logo-color:#993C1D}
+.sc-Semiconductors{--sc-border:#AFA9EC;--sc-bg:#f8f7fe;--sc-dot:#AFA9EC;--sc-logo-bg:#EEEDFE;--sc-logo-color:#3C3489}
+.card{position:relative;background:#fff;border:1px solid #e8e8e3;border-left:3px solid var(--sc-border,#e8e8e3);border-radius:12px;padding:1rem 1.25rem;margin-bottom:.75rem;cursor:pointer;transition:background .15s}
+.card:hover{border-color:var(--sc-border,#bbb);border-left-color:var(--sc-border,#bbb)}
+.card.expanded{background:var(--sc-bg,#fff);border-color:var(--sc-border,#bbb);border-left-color:var(--sc-border,#bbb)}
+.card::before{content:'';position:absolute;left:-26px;top:1.25rem;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--sc-dot,#ccc);background:#fafaf9}
+.card.expanded::before{background:var(--sc-dot,#888);border-color:var(--sc-dot,#888)}
+.card-head{display:flex;align-items:flex-start;gap:12px}
+.logo-mark{width:36px;height:36px;border-radius:8px;background:var(--sc-logo-bg,#f0f0ee);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px;font-weight:700;color:var(--sc-logo-color,#666);letter-spacing:-.5px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+.card-text{flex:1}
+.card-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:.5rem}
+.badge{font-size:11px;padding:2px 8px;border-radius:6px;font-weight:500}
+.badge.Software{background:#E1F5EE;color:#0F6E56}
+.badge.Internet{background:#E6F1FB;color:#185FA5}
+.badge.Telecom{background:#FAEEDA;color:#854F0B}
+.badge.EV-Robotics{background:#FAECE7;color:#993C1D}
+.badge.Semiconductors{background:#EEEDFE;color:#3C3489}
+.badge.region{background:#f0f0ee;color:#666}
+.year-badge{font-size:12px;font-weight:500;color:#999;white-space:nowrap;padding-top:2px;flex-shrink:0}
+.company-name{font-size:15px;font-weight:600;color:#111}
+.tagline{font-size:13px;color:#666;margin-top:2px}
+.expand-body{display:none;margin-top:1rem;border-top:1px solid #f0f0ee;padding-top:1rem}
+.card.expanded .expand-body{display:block}
+.section{margin-bottom:.85rem}
+.section-title{font-size:11px;font-weight:600;color:#bbb;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.35rem}
+.section-text{font-size:13px;color:#555;line-height:1.7}
+.pivot{font-size:13px;color:#555;line-height:1.65;padding:.4rem .75rem;border-left:2px solid #9FE1CB;background:#f0fdf8;border-radius:0 6px 6px 0;margin:.3rem 0}
+.near-fail{font-size:13px;color:#555;line-height:1.65;padding:.4rem .75rem;border-left:2px solid #F5C4B3;background:#fff8f5;border-radius:0 6px 6px 0}
+.grid-view{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.75rem}
+.grid-card{background:#fff;border:1px solid #e8e8e3;border-top:3px solid var(--sc-border,#e8e8e3);border-radius:12px;padding:1rem 1.25rem;cursor:pointer;transition:background .15s}
+.grid-card:hover{background:var(--sc-bg,#fafaf9);border-color:var(--sc-border,#bbb);border-top-color:var(--sc-border,#bbb)}
+.grid-logo{width:32px;height:32px;border-radius:7px;background:var(--sc-logo-bg,#f0f0ee);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--sc-logo-color,#666);margin-bottom:.5rem;letter-spacing:-.5px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+.grid-year{font-size:20px;font-weight:300;color:#bbb;margin-bottom:.2rem}
+.compare-wrap{overflow-x:auto}
+table.cmp{width:100%;border-collapse:collapse;font-size:13px}
+table.cmp th{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#bbb;padding:.5rem .75rem;text-align:left;border-bottom:1px solid #e8e8e3}
+table.cmp td{padding:.6rem .75rem;border-bottom:1px solid #f0f0ee;color:#666;vertical-align:top}
+table.cmp td:first-child{font-weight:500;color:#111;white-space:nowrap}
+table.cmp tr:last-child td{border-bottom:none}
+.cmp-link{cursor:pointer;color:#185FA5;font-size:12px;display:block;margin-bottom:2px}
+.empty{text-align:center;padding:2rem;color:#bbb;font-size:14px}
+.lane-wrap{overflow-x:auto;overflow-y:visible;padding-bottom:1rem}
+.lane-svg{display:block;min-width:900px}
+.lane-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:1rem}
+.sector-pill{font-size:12px;padding:4px 12px;border-radius:20px;border:1px solid #ddd;background:transparent;color:#666;cursor:pointer;transition:all .15s}
+.sector-pill.active{font-weight:600}
+.sp-Telecom.active{background:#FAEEDA;border-color:#EF9F27;color:#854F0B}
+.sp-Internet.active{background:#E6F1FB;border-color:#85B7EB;color:#185FA5}
+.sp-Software.active{background:#E1F5EE;border-color:#5DCAA5;color:#0F6E56}
+.sp-EV-Robotics.active{background:#FAECE7;border-color:#F0997B;color:#993C1D}
+.sp-Semiconductors.active{background:#EEEDFE;border-color:#AFA9EC;color:#3C3489}
+.lane-tooltip{position:fixed;background:#1a1a18;color:#fff;font-size:12px;line-height:1.5;padding:.5rem .75rem;border-radius:8px;max-width:260px;pointer-events:none;z-index:1000;display:none}
+.backlog{background:#f7f7f5;border:1px solid #e8e8e3;border-radius:12px;padding:1rem 1.25rem;margin-top:1.5rem}
+.backlog h3{font-size:12px;font-weight:600;color:#999;margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.06em}
+.ai-list{display:flex;flex-wrap:wrap;gap:.5rem}
+.ai-pill{font-size:12px;padding:3px 10px;border-radius:6px;background:#fff;border:1px solid #e8e8e3;color:#888}
+</style>
+</head>
+<body>
+
+<div id="app">
+<div class="toolbar">
+  <input class="search" type="text" placeholder="Search companies..." id="search" />
+  <span class="section-label">View</span>
+  <button class="btn active" onclick="switchView('timeline')" id="btn-timeline">Timeline</button>
+  <button class="btn" onclick="switchView('grid')" id="btn-grid">Grid</button>
+  <button class="btn" onclick="switchView('compare')" id="btn-compare">Sector compare</button>
+  <button class="btn" onclick="switchView('sectorlane')" id="btn-sectorlane">Sector swim lanes</button>
+</div>
+
+<div class="filter-row">
+  <span class="section-label">Sector</span>
+  <button class="tag s-Software active" data-f="sector" data-v="Software" onclick="toggleFilter(this,'sector','Software')">Software & OS</button>
+  <button class="tag s-Internet active" data-f="sector" data-v="Internet" onclick="toggleFilter(this,'sector','Internet')">Internet & social</button>
+  <button class="tag s-Telecom active" data-f="sector" data-v="Telecom" onclick="toggleFilter(this,'sector','Telecom')">Telecom</button>
+  <button class="tag s-EV active" data-f="sector" data-v="EV-Robotics" onclick="toggleFilter(this,'sector','EV-Robotics')">EV & robotics</button>
+  <button class="tag s-Semi active" data-f="sector" data-v="Semiconductors" onclick="toggleFilter(this,'sector','Semiconductors')">Semiconductors</button>
+  <span class="section-label">Region</span>
+  <button class="tag r-USA active" data-f="region" data-v="USA" onclick="toggleFilter(this,'region','USA')">USA</button>
+  <button class="tag r-Japan active" data-f="region" data-v="Japan" onclick="toggleFilter(this,'region','Japan')">Japan</button>
+  <button class="tag r-Taiwan active" data-f="region" data-v="Taiwan" onclick="toggleFilter(this,'region','Taiwan')">Taiwan</button>
+</div>
+
+<div class="stats" id="stats"></div>
+<div id="view-container"></div>
+
+<div class="backlog">
+  <h3>AI companies backlog — set aside for a dedicated deep-dive</h3>
+  <div class="ai-list">
+    <span class="ai-pill">OpenAI (2015, USA)</span>
+    <span class="ai-pill">Anthropic (2021, USA)</span>
+    <span class="ai-pill">DeepMind (2010, UK→Google)</span>
+    <span class="ai-pill">Stability AI (2020, UK)</span>
+    <span class="ai-pill">Midjourney (2021, USA)</span>
+    <span class="ai-pill">xAI (2023, USA)</span>
+    <span class="ai-pill">Perplexity (2022, USA)</span>
+    <span class="ai-pill">Cohere (2019, Canada)</span>
+    <span class="ai-pill">Mistral (2023, France)</span>
+  </div>
+</div>
+</div>
+
+<div class="lane-tooltip" id="lane-tip"></div>
+
+<script>
+const companies=[
+{id:1,name:"IBM",year:1911,region:"USA",sector:"Software",tagline:"The godfather of computing — punch cards to quantum",origin:"Founded in 1911 as Computing-Tabulating-Recording Company, merging three 19th-century firms that made scales, time recorders, and punch-card tabulators. Renamed International Business Machines in 1924 under Thomas Watson Sr., who bet everything on the idea that businesses needed machines to manage information.",pivots:["1960s: System/360 mainframes defined the modern computer industry and locked in IBM compatibility as a global standard","1981: Launched the IBM PC but accidentally handed Bill Gates the OS rights — enabling Microsoft's rise","1990s–2000s: Shed hardware, doubled down on services and consulting","2010s–present: Repositioned around AI (Watson) and hybrid cloud"],nearfail:"In 1993 IBM posted an $8 billion loss — the largest in US corporate history at the time. New CEO Lou Gerstner halted a planned breakup and steered the company back through a brutal services pivot.",impact:"IBM's mainframes ran 70% of the world's computers in the 1960s–70s. It created FORTRAN, pioneered the hard disk drive, and through its PC standard accidentally created the ecosystem that made Microsoft and Intel dominant."},
+{id:2,name:"Sony",year:1946,region:"Japan",sector:"Internet",tagline:"From a bombed-out repair shop to a global entertainment giant",origin:"In September 1945, Masaru Ibuka opened a radio repair shop in a destroyed department store in Tokyo. Japan's radios had been deliberately sabotaged by the government during WWII. Akio Morita joined in 1946, contributing family savings and a vision for premium consumer electronics. Their founding manifesto explicitly stated the goal was to rebuild Japan's reputation for quality.",pivots:["1955: Built Japan's first transistor radio after Morita risked nearly their entire capital to license the transistor from Bell Labs for $25,000","1979: Launched the Walkman, creating a culture of personal audio","1994: PlayStation entered gaming and eventually became Sony's biggest revenue driver","2010s: Refocused on gaming, music, film, and image sensors (Sony makes the camera chips in most iPhones)"],nearfail:"The Betamax vs VHS format war (1975–88) was a costly defeat. Sony's technically superior format lost largely due to licensing decisions and shorter recording time. The 2005–2012 era saw near-existential losses as the TV and PC businesses imploded.",impact:"Sony proved post-war Japan could produce world-class consumer electronics. The Walkman defined personal audio. PlayStation shaped the entire gaming industry. Sony image sensors power most of the world's smartphone cameras."},
+{id:3,name:"NEC",year:1899,region:"Japan",sector:"Telecom",tagline:"Japan's first tech giant — telephones to supercomputers",origin:"Nippon Electric Company was founded in 1899 as a joint venture with Western Electric to manufacture telephones and telephone exchange equipment in Japan. It was Japan's first joint foreign-domestic tech venture — unusual and controversial at the time.",pivots:["1958: Built Japan's first fully transistor-based computer","1977: CEO Koji Kobayashi coined 'C&C' vision (Computers and Communications converge) — a decade before the internet made this obvious","1980s: Became one of the world's largest semiconductor and PC makers","2000s–present: Restructured into enterprise IT, AI, and defense systems"],nearfail:"The early 2000s global tech downturn was brutal for NEC. It underwent a seven-month retrenchment in 1974 after oil shocks, and was forced into joint ventures with Toshiba. At its peak NEC was a top-5 global electronics company; today it is far smaller.",impact:"NEC helped wire Japan's postwar telecom infrastructure and built some of the world's fastest supercomputers. Its C&C vision anticipated the internet era by a decade."},
+{id:4,name:"Fujitsu",year:1935,region:"Japan",sector:"Software",tagline:"Japan's IBM — mainframes to enterprise cloud",origin:"Founded in 1935 as a spinoff from Fuji Electric to make telephone equipment. Entered computing in the 1950s and produced Japan's first commercial computer, the FACOM 100. Became the dominant Japanese mainframe maker through a close relationship with NTT, which funded much of its R&D.",pivots:["1970s–80s: Partnered with Amdahl to compete directly with IBM, eventually overtaking IBM in Japanese computer sales in 1979","1990s: Expanded internationally into PCs and enterprise IT","2010s–present: Transformed into a digital transformation services company, divesting hardware units"],nearfail:"The 2000s global PC and mainframe slowdown hit Fujitsu hard. It sold off its PC line and underwent years of restructuring with thousands of job cuts.",impact:"Fujitsu was the backbone of Japan's computing infrastructure for decades. Its Fugaku supercomputer was the world's fastest in 2020."},
+{id:5,name:"NTT",year:1952,region:"Japan",sector:"Telecom",tagline:"Japan's national phone network — and the birthplace of emoji",origin:"Established August 1, 1952 as Nippon Telegraph and Telephone Public Corporation — a state monopoly tasked with rebuilding Japan's shattered communications infrastructure after WWII. Operated as a government entity until privatization in 1985.",pivots:["1985: Privatization triggered fierce competition and accelerated Japanese telecom dramatically","1999: Launched i-mode, the world's first mobile internet service, and introduced the first emoji","2000s: Deployed the world's first nationwide fiber-to-the-home network","2019–present: IOWN initiative — building an all-photonic network to replace electronics with light"],nearfail:"The 1985 privatization exposed NTT to competition it had never faced. New entrants captured significant market share. A sprawling bureaucracy made adaptation slow.",impact:"NTT invented the emoji in 1999. Its i-mode mobile internet service predated the smartphone era by nearly a decade. Japan had widespread fiber broadband years before the US or Europe."},
+{id:6,name:"Microsoft",year:1975,region:"USA",sector:"Software",tagline:"The OS clause that built the richest company on Earth",origin:"Founded April 4, 1975 in Albuquerque by Harvard dropout Bill Gates (19) and Paul Allen (22). Their first product was a BASIC interpreter for the Altair 8800 microcomputer. By 1978 revenues hit $1M. In 1980, IBM needed an OS for its new PC — Gates agreed to supply one he didn't yet own, purchased QDOS for $50,000, and included a clause allowing Microsoft to license it to other manufacturers.",pivots:["1980: MS-DOS deal with IBM — within a year licensed to 70 other companies, enabling the PC clone market","1985: Windows launched, eventually displacing DOS as the world's dominant OS","1990s: Survived antitrust trial that nearly broke the company up","2014: Satya Nadella became CEO and repositioned Microsoft as a cloud-first company (Azure)","2019–present: $1B investment in OpenAI anchored Microsoft's AI leadership"],nearfail:"2009 was the first year in Microsoft's 34-year history that revenue declined. The late 2000s saw Microsoft miss mobile, miss search, and stagnate in cloud — analysts wrote it off. Nadella's pivot to Azure and open-source reversed a near-decade of drift.",impact:"MS-DOS and Windows defined personal computing for a generation. Office productivity tools are still used by over a billion people. Azure is the world's second-largest cloud platform."},
+{id:7,name:"Apple",year:1976,region:"USA",sector:"Software",tagline:"50 years old this week — born in a garage, redefined the world",origin:"Founded April 1, 1976 in Steve Jobs' parents' garage in Los Altos, California by Steve Jobs, Steve Wozniak, and Ronald Wayne. Wozniak had already built the Apple I circuit board as a hobbyist project. Jobs saw its commercial potential. Wayne, who owned 10%, sold his stake back for $800 to avoid financial liability — a stake that would be worth over $100 billion today.",pivots:["1984: Macintosh introduced the graphical user interface to mainstream consumers","1997: Nearly bankrupt, Apple brought back Steve Jobs and received a $150M investment from rival Microsoft","2001: iPod + iTunes transformed the music industry","2007: iPhone redefined what a phone was — created the smartphone era","2011–present: After Jobs' death, Tim Cook turned Apple into the world's most valuable company through services and supply chain mastery"],nearfail:"By 1997 Apple was 90 days from bankruptcy. Jobs had been ousted in 1985, the company had released a string of failures (Newton, Copland), and Microsoft had won the OS wars. The return of Jobs and the $150M Microsoft investment saved it.",impact:"Apple's mouse-driven GUI changed how humans interact with computers. The iPhone created the smartphone industry. The App Store model defined digital distribution. Apple was the first $3 trillion company."},
+{id:8,name:"Oracle",year:1977,region:"USA",sector:"Software",tagline:"Built on a secret IBM research paper — and still dominant 47 years later",origin:"Founded 1977 in Santa Clara by Larry Ellison, Bob Miner, and Ed Oates as Software Development Laboratories. Ellison read a 1970 IBM research paper on relational databases and decided to build a commercial version before IBM did. Their first customer was the CIA — the project's codename was 'Oracle', which became the company name. They shipped Oracle v2 in 1979 (skipping v1 for marketing reasons).",pivots:["1980s: Became the dominant relational database vendor through aggressive marketing","1986: IPO on NYSE","2010: Acquired Sun Microsystems for $7.4B, gaining Java and Solaris","2010s–present: Painful but ultimately successful pivot to cloud (Oracle Cloud Infrastructure)"],nearfail:"In 1990 Oracle nearly collapsed after acknowledging premature revenue recognition. A major accounting restatement triggered an 80% stock drop. Ellison restructured aggressively and recovered. Open-source databases (MySQL, PostgreSQL) posed a second existential threat in the 2000s.",impact:"Oracle's relational database became the backbone of almost all enterprise software. Oracle Database still underpins much of the world's financial, government, and healthcare data infrastructure."},
+{id:9,name:"TSMC",year:1987,region:"Taiwan",sector:"Semiconductors",tagline:"A 56-year-old's moonshot that now runs the world's chips",origin:"Morris Chang, born in mainland China, educated at MIT and Stanford, spent 25 years at Texas Instruments before being passed over for CEO. At 55 he moved to Taiwan to lead the Industrial Technology Research Institute (ITRI). In 1987 at age 56, he founded TSMC with a radical idea: a 'pure-play foundry' that manufactures chips for others without competing with customers. Intel, TI, AMD, Sony, and Motorola all rejected his investment pitch. Only Philips said yes, for $58M.",pivots:["Early 1990s: Intel became a customer, giving TSMC global credibility","2000s: The fabless semiconductor model (Nvidia, Qualcomm, AMD) flourished because TSMC existed","2008: Apple chose TSMC for iPhone processors, beginning an indispensable relationship","2020–present: AI boom made TSMC's 3nm and 2nm processes the most strategically critical manufacturing in the world"],nearfail:"Chang had to convince a skeptical Taiwanese government with no advanced chip track record. Every major semiconductor company rejected his pitch. Philips only invested to deepen ties with Taiwan, not because the idea seemed compelling.",impact:"TSMC holds ~70% of the global advanced chip market. Every iPhone, Nvidia AI GPU, and AMD and Apple chip is made there. Taiwan's 'silicon shield' — the theory that TSMC's existence deters Chinese invasion — is now a factor in global security calculations."},
+{id:10,name:"Amazon",year:1994,region:"USA",sector:"Internet",tagline:"Books to everything — the store that became the internet's backbone",origin:"Jeff Bezos quit his hedge fund VP job in 1994 after noticing internet usage growing at 2,300% per year. He drove cross-country with his wife MacKenzie to Seattle, writing the business plan en route. He chose books because there were more titles than any physical store could stock. He borrowed $250,000 from his parents and launched from his garage in Bellevue.",pivots:["1999: Launched Amazon Marketplace — third-party sellers on its own platform","2002: Created AWS almost accidentally to solve internal infrastructure scaling problems","2005: Introduced Amazon Prime, trading margin for loyalty and lock-in","2013: Netflix moved all data to AWS — AWS became the gold standard for enterprise cloud"],nearfail:"During the dot-com bubble (1999–2001), Amazon's stock fell 90%. Analysts called it 'Amazon.bomb'. Bezos refused to chase profitability and kept investing in infrastructure. AWS, not retail, eventually saved the company's economics.",impact:"AWS holds 30% of global cloud market share and is the invisible backbone of a huge share of the internet. Amazon Prime rewired consumer expectations for shipping. Amazon's logistics innovations have reshaped global retail."},
+{id:11,name:"Google",year:1998,region:"USA",sector:"Internet",tagline:"A Stanford research project that rewired how humans find information",origin:"Larry Page and Sergey Brin met at Stanford in 1995. Their research project 'BackRub' (1996) ranked web pages by counting backlinks. They incorporated Google on September 4, 1998 with $100,000 from Sun co-founder Andy Bechtolsheim — who famously wrote the check before Google was even a legal entity.",pivots:["2000: AdWords launched — turning search into an advertising engine and creating Google's core business model","2004: Gmail launched with 1GB of storage when competitors offered 4MB","2005: Acquired Android for $50M; Android is now the world's most-used mobile OS","2015: Reorganized into Alphabet to separate moonshot bets from core business"],nearfail:"In 2002, Page and Brin nearly sold Google to Excite for $1M (later $750K). Excite's CEO said no — one of the most expensive rejections in tech history. A 2024 US court ruling found Google had illegally monopolized search, posing ongoing regulatory risk.",impact:"Google Search commands ~90% global market share. Android runs ~72% of the world's smartphones. YouTube is the world's second-largest search engine. Google's ad auction model funds the modern internet."},
+{id:12,name:"Netflix",year:1997,region:"USA",sector:"Internet",tagline:"A $40 late fee sparked a $300B company that killed Blockbuster",origin:"Reed Hastings and Marc Randolph were both about to lose their jobs at Pure Atria due to a merger. On their daily carpool, they brainstormed internet businesses. They mailed a CD to Hastings' house in 1997 to test if discs could survive mail — it arrived intact, and Netflix was born on August 29, 1997.",pivots:["2000: Approached Blockbuster to sell Netflix for $50M — Blockbuster laughed them out of the room","2007: Pivoted from DVDs to streaming, initially as a free add-on","2013: Released House of Cards — first Netflix original, began the content arms race","2016: Expanded to 130 countries in a single day"],nearfail:"The 2001 dot-com crash forced a cancelled IPO and brutal layoffs. In 2011 a botched price hike and the Qwikster renaming fiasco cost Netflix 800K subscribers and crashed the stock 77%. In 2022 the company lost subscribers for the first time in a decade.",impact:"Netflix invented modern streaming and binge culture. It spent $17B+ on content in 2023, fundamentally changing the economics of film and TV production globally."},
+{id:13,name:"Meta (Facebook)",year:2004,region:"USA",sector:"Internet",tagline:"A Harvard dorm-room directory that connected 4 billion people",origin:"Mark Zuckerberg launched 'thefacebook.com' on February 4, 2004 from his Harvard dorm room. Within 24 hours, 650 students signed up. Its key innovation was authentic identity — a real university email address was required. It spread to all Ivy League schools within weeks. Peter Thiel invested $500,000 for 10.2% in late 2004.",pivots:["2006: News Feed launched — users revolted, but engagement surged","2012: Acquired Instagram for $1B (now estimated worth $100B+)","2014: Acquired WhatsApp for $19B","2021: Rebranded to Meta, betting billions on the metaverse (a bet that so far lost $46B+)"],nearfail:"The 2022 metaverse pivot nearly derailed the company — Meta's stock dropped 76% from its 2021 peak. The company laid off 25% of its workforce (21,000 people) in 2022–23. The subsequent AI pivot and Reels success reversed the decline dramatically.",impact:"Meta's 4+ billion users make it the largest social platform in history. WhatsApp is the primary communication tool for billions in the developing world. The Instagram acquisition at $1B in 2012 was worth an estimated $100B+ by 2020."},
+{id:14,name:"Tesla",year:2003,region:"USA",sector:"EV-Robotics",tagline:"Nearly bankrupt in 2008 — now the most valuable car company on Earth",origin:"Tesla was founded July 1, 2003 by engineers Martin Eberhard and Marc Tarpenning — not Elon Musk. The name honors Nikola Tesla. Musk led the Series A in February 2004, contributing $6.5M and becoming chairman. After CEO conflicts, Musk took over as CEO in 2008 — simultaneously the worst year financially for both Tesla and SpaceX.",pivots:["2008: Launched the Roadster, proving EVs could be high-performance","2012: Model S — received near-perfect reviews and reshaped EV expectations","2017: Model 3 — mass market bet that triggered 'production hell'","2020: Added to the S&P 500; stock increased 10x in a year","2023–present: Pivoting marketing toward autonomous driving and Optimus humanoid robot"],nearfail:"On Christmas Eve 2008, Tesla's financing round closed in the final hour before payroll would have bounced. Musk had invested his last dollar from PayPal — he owned no house, nothing sellable. In 2013 Musk had a handshake deal with Google to acquire Tesla before a sales surge saved it.",impact:"Tesla made electric vehicles desirable and mainstream, forcing every traditional automaker to accelerate EV programs. Tesla's over-the-air software updates redefined cars as software platforms. Its battery technology and Gigafactory model are being replicated globally."},
+{id:15,name:"SpaceX",year:2002,region:"USA",sector:"EV-Robotics",tagline:"Three failed launches, one last chance — now it carries NASA astronauts",origin:"Elon Musk founded SpaceX in 2002 after being quoted $8M per rocket by Russian manufacturers for a Mars greenhouse mission. Furious at the price, he calculated he could build rockets cheaper himself. The goal: make humanity multiplanetary by reducing space access costs by 10x.",pivots:["2008: 4th Falcon 1 launch succeeded after three catastrophic failures — followed by a $1.6B NASA contract that saved the company","2015: First successful landing of an orbital rocket booster — fundamentally changed launch economics","2020: Crew Dragon carried NASA astronauts to ISS — first crewed US orbital launch since the Space Shuttle retired","2024: More than half of all orbital launches globally were by SpaceX"],nearfail:"Three consecutive Falcon 1 failures in 2006–2008 nearly killed SpaceX. Musk had put $100M of his own money in and had nothing left for a 4th attempt. He later said: 'The fourth launch worked. Or it would have been — that would have been it for SpaceX.' Both Tesla and SpaceX nearly died simultaneously in December 2008.",impact:"SpaceX reduced rocket launch costs by ~90%. Its reusable boosters revolutionized launch economics. Starlink operates 7,000+ satellites providing internet to 5M+ subscribers globally, including active conflict zones."},
+{id:16,name:"Twitter / X",year:2006,region:"USA",sector:"Internet",tagline:"Born from a hackathon side project — became the world's public square",origin:"Twitter emerged from a 2006 hackathon brainstorm at podcasting startup Odeo. Jack Dorsey pitched a dispatch service for short status updates — like an SMS to the world. The first tweet was Dorsey's 'just setting up my twttr' on March 21, 2006. It became its own company when Odeo was sold.",pivots:["2007: Explosive growth at SXSW — trending topics emerged as a cultural concept","2009: #iranelection made Twitter a geopolitical tool and the 'CNN of the Arab Spring'","2013: IPO at $14.2B valuation despite never being consistently profitable","2022: Acquired by Elon Musk for $44B — rebranded to X, mass layoffs, controversial policy changes"],nearfail:"Twitter was unprofitable for most of its independent life — routinely described as unable to monetize. Musk's $44B acquisition was complicated by a $13B debt load; the company reportedly faced near-insolvency in its first year under new ownership.",impact:"Twitter invented the hashtag, the trending topic, and real-time public discourse on social media. It became a primary tool for political communication and crisis coverage, used daily by heads of state."},
+{id:17,name:"YouTube",year:2005,region:"USA",sector:"Internet",tagline:"Built in 18 months, sold for $1.65B — now the world's second-largest search engine",origin:"Chad Hurley, Steve Chen, and Jawed Karim (all former PayPal employees) founded YouTube in February 2005. The first YouTube video, 'Me at the zoo', was posted by Karim on April 23, 2005. Google acquired it for $1.65B in stock in October 2006 — just 20 months after founding.",pivots:["2007: Partner program enabled creators to earn from ads — created the 'creator economy'","2012: Reached 1 hour of video uploaded per second","2015: YouTube Premium subscription model added","2020s: YouTube Shorts launched to compete with TikTok; YouTube TV became a major live TV player"],nearfail:"YouTube faced an existential copyright crisis in its first years — Viacom sued for $1B in 2007. The Google acquisition came just as these issues peaked; Google's legal resources were critical to survival.",impact:"YouTube hosts 800M+ videos and has 2.5B monthly active users. It fundamentally disrupted TV advertising, created the creator economy, and is now the world's second-largest search engine after Google."},
+{id:18,name:"Foxconn",year:1974,region:"Taiwan",sector:"Semiconductors",tagline:"The invisible giant that makes the world's devices",origin:"Terry Gou founded Hon Hai Precision Industry (trading as Foxconn) in 1974 in Taiwan with NT$300,000 (~$7,500) of capital. It started making plastic parts for television sets. The big break came with an Atari contract in the early 1980s. The name 'Foxconn' came from a later subsidiary — a combination of 'Fox' (Intel-related project) and 'conn' (connector).",pivots:["1988: Opened first mainland China factory — pioneered mass electronics manufacturing","2000s: Became primary manufacturer for Apple's iPod, iPhone, and iPad","2016: Acquired Sharp for $3.5B — the largest foreign acquisition of a Japanese company at that time","2020s: Diversifying into EVs (MIH consortium), semiconductors, and healthcare"],nearfail:"The 2010 suicides at Foxconn's Shenzhen factories — 18 workers in one year — triggered a global crisis about labor conditions in electronics manufacturing. The reputational damage and subsequent wage increases of 100%+ squeezed margins significantly.",impact:"Foxconn employs over 800,000 people. It makes iPhones, iPads, Kindles, Nintendo devices, and PlayStations. Without Foxconn, the modern device economy doesn't exist."},
+{id:19,name:"ASUS",year:1989,region:"Taiwan",sector:"Software",tagline:"Four engineers in a Taipei apartment — now a top-5 PC brand",origin:"Four ex-Acer engineers founded ASUS in 1989 in a small Taipei apartment. The name comes from the winged horse Pegasus — they dropped 'Peg' to sort first alphabetically. Initially they designed motherboards; their first break was reverse-engineering Intel's 486 chipset when Intel refused to supply them, producing a compatible board that outperformed Intel's own.",pivots:["1997: Began making complete PCs and laptops","2007: Eee PC — the first netbook — created an entirely new product category","2011: ZenBook ultrabook and ROG gaming line elevated ASUS into premium electronics","2020s: Major player in gaming hardware (ROG), AI servers, and 5G infrastructure"],nearfail:"The 2010s saw ASUS struggle as smartphones cannibalized the netbook and mid-range PC market. Its Zenfone phone line never broke through globally. The company repositioned around gaming (ROG) and professional hardware to survive.",impact:"ASUS's Eee PC created the netbook market and forced Intel and Microsoft to develop lower-power platforms. ASUS motherboards power a huge share of the world's custom PC builds."},
+{id:20,name:"Acer",year:1976,region:"Taiwan",sector:"Software",tagline:"Taiwan's computing pioneer — made PCs affordable for the world",origin:"Stan Shih founded Multitech in 1976 in Taiwan with five partners and NT$1M (~$25,000). The company made microprocessor training kits and calculators. Renamed Acer in 1987, it was one of the first companies to successfully compete on price with Western PC makers by mastering supply chain efficiency.",pivots:["1985: Licensed Apple II design to produce clones — helped build Taiwan's PC manufacturing ecosystem","1990s: Became one of the world's top PC makers through aggressive pricing","2007: Acquired Gateway and Packard Bell, briefly becoming the world's 2nd largest PC maker","2010s: Struggled with tablet cannibalization; restructured around Chromebooks, gaming (Predator), and IoT"],nearfail:"In the early 2010s, Acer's profits collapsed as tablets disrupted the PC market. The company's aggressive growth had loaded it with inventory and thin margins. A management crisis in 2013–14 led to leadership changes.",impact:"Acer helped democratize computing by making PCs affordable for households globally. Its 1985 Apple II clones helped build Taiwan's position as the world's PC manufacturing hub."},
+{id:21,name:"MediaTek",year:1997,region:"Taiwan",sector:"Semiconductors",tagline:"The chip designer that put smartphones in every pocket",origin:"Tsai Ming-Kai founded MediaTek in 1997 as a spinoff from UMC. Initially focused on optical storage chips (CD-ROMs), MediaTek pivoted to mobile chipsets when that market exploded. Its early strategy: provide complete 'turnkey' solutions that let smaller phone makers enter the market without deep chip expertise — this powered the Chinese shanzhai phone ecosystem.",pivots:["2000s: Dominated the shanzhai phone ecosystem — then used that scale to go premium","2012: Acquired Ralink for Wi-Fi technology","2019–present: Dimensity 5G chips challenged Qualcomm for smartphone dominance","2021: Became the world's top smartphone chip designer by volume, surpassing Qualcomm"],nearfail:"MediaTek's association with shanzhai phones hurt its brand for years with premium OEMs. It was seen as a 'cheap chip' maker. It took a decade to be taken seriously by Samsung and Apple-tier clients.",impact:"MediaTek chips power the majority of the world's budget smartphones. Its turnkey approach enabled hundreds of new phone makers to enter the market, accelerating smartphone adoption in emerging markets."},
+{id:22,name:"SoftBank",year:1981,region:"Japan",sector:"Telecom",tagline:"Japan's telecom rebel — and the world's biggest tech investor",origin:"Masayoshi Son founded SoftBank in 1981 at age 24 with two part-time employees, selling software from cardboard boxes in a Fukuoka electronics market. He arrived at an early all-hands meeting with a spreadsheet projecting ¥75B in revenue in five years — his employees quit on the spot, thinking he was delusional.",pivots:["1996: Led Yahoo Japan — Japan's dominant internet portal for two decades","2006: Acquired Vodafone Japan for $15.6B — transformed into a mobile carrier","2013: Acquired Sprint in the US for $21.6B","2017: Created the $100B Vision Fund — the world's largest tech investment fund, backing Uber, WeWork, ARM, DoorDash, and hundreds more"],nearfail:"The Vision Fund's losses from WeWork (written down from $47B to near zero), Uber, and other portfolio companies cost SoftBank tens of billions. In 2020 SoftBank posted the largest annual loss in Japanese corporate history at ¥1.36 trillion ($13B). Son publicly admitted to making poor investment decisions.",impact:"SoftBank's Vision Fund changed the global startup financing landscape — it inflated valuations and enabled companies to stay private longer. The ARM Holdings IPO made ARM chip architectures a geopolitical flashpoint."},
+{id:23,name:"Rakuten",year:1997,region:"Japan",sector:"Internet",tagline:"Japan's Amazon — now a global ecosystem spanning e-commerce to telecom",origin:"Hiroshi Mikitani founded Rakuten Ichiba (Optimism Market) in 1997 with 13 merchants and ¥100M ($870,000). Unlike Amazon which competed with retailers, Rakuten empowered merchants to run their own branded storefronts — a 'marketplace of markets' model that survived the dot-com crash.",pivots:["2005: Acquired Buy.com to enter US e-commerce","2012: Acquired messaging app Viber for $900M","2014: Made English the official corporate language — radical for a Japanese company","2020: Launched Rakuten Mobile — Japan's first new mobile network operator in 11 years"],nearfail:"Rakuten Mobile became an enormous financial burden — the company lost billions building a nationwide 4G network from scratch. Credit rating agencies downgraded Rakuten's debt. The telecom bet nearly destabilized the rest of the company.",impact:"Rakuten's Super Points loyalty program created one of the world's most powerful consumer ecosystems. Rakuten is the title sponsor of FC Barcelona and has built global brand awareness."},
+{id:24,name:"LINE",year:2011,region:"Japan",sector:"Internet",tagline:"Born from the 2011 Tōhoku earthquake — now Southeast Asia's super-app",origin:"After the March 11, 2011 Tōhoku earthquake and tsunami, NHN Japan engineers couldn't reach their families — phone lines were overwhelmed. They built an internal internet messaging tool in five days. Publicly launched as LINE in June 2011, it grew to 10M users in 50 days entirely through word of mouth.",pivots:["2011–14: Became the dominant messaging app in Japan, Taiwan, Thailand, and Indonesia","2014: IPO in Japan and the US","2019: Announced merger with Yahoo Japan (Z Holdings)","2020s: Aggressive expansion into financial services (Line Pay), healthcare, and AI across Southeast Asia"],nearfail:"LINE's parent Naver faced geopolitical pressure from the Japanese government in 2024–25 over data security concerns, leading to pressure to transfer ownership stakes. The Korea-Japan corporate governance tension nearly broke the company apart.",impact:"Line has 200M+ monthly users and is the primary communication platform for all of Japan. Its sticker store model created a new micro-economy in messaging apps worldwide."},
+{id:25,name:"Nintendo",year:1889,region:"Japan",sector:"Internet",tagline:"135 years old — from playing cards to a global gaming empire",origin:"Fusajiro Yamauchi founded Nintendo in 1889 in Kyoto to produce handmade hanafuda playing cards. The name is often translated as 'Leave luck to Heaven'. Before games, the company tried love hotels, taxis, instant rice, and a TV network. Gunpei Yokoi — originally a janitor — became an engineer and created the Game & Watch and later the Game Boy.",pivots:["1975: Entered video arcades — Donkey Kong made Nintendo globally famous","1985: NES relaunched the video game industry after the 1983 crash","1989: Game Boy defined portable gaming for a generation","2006: Wii with motion controls reached audiences who'd never played games","2017: Nintendo Switch hybrid design redefined what a console could be"],nearfail:"After the Wii's massive success, the Wii U (2012) sold only 13.5M units — far below expectations. Nintendo was written off as a relic. The Switch (2017) reversed the company's fortunes dramatically.",impact:"Nintendo has sold over 5 billion games and 800M+ hardware units. Mario, Zelda, and Pokémon are among the most recognizable characters in human culture."},
+{id:26,name:"Hitachi",year:1910,region:"Japan",sector:"Telecom",tagline:"One of Japan's oldest tech giants — from motors to digital infrastructure",origin:"Namihei Odaira founded Hitachi in 1910 in a mine repair shop in Ibaraki Prefecture, building Japan's first 5HP induction motor from scratch. The company grew through Japan's industrialization, electrification, and postwar reconstruction.",pivots:["1960s–80s: Dominated Japanese mainframes, competing directly with IBM","2008: Posted ¥787B loss ($7B) — one of Japan's largest ever","2009–2018: Massive restructuring — sold dozens of consumer electronics and semiconductor subsidiaries","2020s: Repositioned as a 'social innovation' company focused on energy, transportation, and smart cities"],nearfail:"Hitachi's 2008 fiscal year loss of ¥787B was catastrophic — caused by the global financial crisis compounded by accumulated losses in semiconductors and TV businesses. The restructuring sold off most of Hitachi's consumer-facing divisions.",impact:"Hitachi's Lumada IoT platform and infrastructure businesses now serve global railways, power grids, and healthcare. Despite the dramatic shrink, it remains one of Japan's most important industrial technology companies."},
+{id:27,name:"Panasonic",year:1918,region:"Japan",sector:"Telecom",tagline:"Japan's household electronics pioneer — now Tesla's battery partner",origin:"Konosuke Matsushita founded Panasonic (as Matsushita Electric) in 1918 with ¥100 (~$50). At 23, he designed an improved electrical socket and started making it in his house with his wife and brother-in-law. The company's founder is revered in Japan as a business philosopher — his 250-year business plan became famous.",pivots:["1960s–80s: Dominant in TVs, VCRs, and home appliances globally","1987: Acquired MCA (Universal Studios) for $6.6B — creative misjudgment, sold 5 years later","2017: Became a key partner to Tesla's Gigafactory, making EV battery cells","2022: Acquired Blue Yonder for $7.1B — supply chain AI software"],nearfail:"Panasonic lost over $10B in operating losses between 2010 and 2013 — plasma TV and solar panel businesses collapsed simultaneously. The company sold its healthcare division and restructured to survive.",impact:"Panasonic's partnership with Tesla made it one of the world's most important EV battery suppliers. Its Gigafactory collaboration helped Tesla scale faster than any other EV maker."},
+{id:28,name:"Sharp",year:1912,region:"Japan",sector:"Telecom",tagline:"Inventor of the mechanical pencil — now owned by Foxconn",origin:"Tokuji Hayakawa invented an improved mechanical pencil in 1912, selling it as the 'Ever-Sharp Pencil' — the source of the company name Sharp. After losing everything in the 1923 Great Kanto Earthquake, he pivoted to crystal radios, then TV sets. Sharp pioneered LCD displays in the 1970s.",pivots:["1970s–80s: LCD pioneer — Sharp's Aquos TVs were premium displays","1990s: Created the world's first commercial LCD TV","2012–2016: Catastrophic LCD oversupply losses led to near-bankruptcy","2016: Acquired by Foxconn for $3.5B — largest foreign acquisition of a Japanese company at that time"],nearfail:"Sharp was essentially rescued by a Japanese government-backed fund in 2012 before ultimately being sold to Foxconn in 2016. The LCD business Sharp pioneered was commoditized by Chinese competition.",impact:"Sharp's LCD innovation created the modern flat-screen display industry. The Foxconn acquisition demonstrated that even pioneering Japanese tech companies could fall to Asian manufacturing competition."},
+{id:29,name:"Toshiba",year:1939,region:"Japan",sector:"Software",tagline:"Japan's industrial icon — accounting scandal, nuclear disaster, delisted",origin:"Formed in 1939 from the merger of two 19th-century companies — Shibaura Engineering Works (1875) and Tokyo Electric Company (1890). Became one of Japan's most diversified tech conglomerates, dominating laptops and memory chips.",pivots:["1985: Produced the world's first laptop computer (Toshiba T1100)","2006: Acquired Westinghouse Nuclear for $5.4B","2015: $1.2B accounting fraud scandal uncovered — began a multi-year crisis","2017: Near bankruptcy after Westinghouse filed for Chapter 11; sold its flash memory division (now Kioxia)","2023: Delisted from the Tokyo Stock Exchange after 74 years — taken private"],nearfail:"Toshiba faced the most severe corporate governance crisis in recent Japanese history. The Westinghouse nuclear losses ($6B+) combined with accounting fraud nearly destroyed a 148-year-old company. Its 2023 delisting was the end of an era.",impact:"Toshiba invented the laptop computer and pioneered NAND flash memory (the technology in every USB drive and SSD). Despite its fall, its technological legacy pervades modern computing."},
+{id:30,name:"Honda",year:1948,region:"Japan",sector:"EV-Robotics",tagline:"Started with a bicycle engine kit — now racing into EVs and robots",origin:"Soichiro Honda attached war-surplus two-stroke engines to bicycles in 1948 after WWII devastated Japan's transportation infrastructure. He wrote letters to every bicycle shop owner in Japan. 3,000 of the 18,000 wrote back — that capital founded Honda Motor. Honda and co-founder Takeo Fujisawa built the company together: Honda the engineer, Fujisawa the businessman.",pivots:["1959: Entered US motorcycle market with 'You meet the nicest people on a Honda' — completely changed the motorcycle's outlaw image","1970: CVCC engine met US clean air standards without a catalytic converter — a humiliation for US automakers","2000: ASIMO humanoid robot demonstrated, years ahead of competitors","2020s: Partnership with Sony for EV brand 'Afeela'; commitment to full EV lineup by 2040"],nearfail:"Honda's Formula 1 entry in the 1960s was humiliating — the underfunded team produced dangerous, unreliable cars. Soichiro Honda was nearly forced out by investors. The F1 humiliation pushed Honda to develop superior engines and eventually dominate the sport in the 1980s–90s.",impact:"Honda's motorcycles opened personal transportation to millions across Asia. Its ASIMO robot inspired a generation of roboticists. The Honda-Sony EV partnership may reshape Japanese automotive."},
+{id:31,name:"Zoom",year:2011,region:"USA",sector:"Internet",tagline:"Built by an ex-Cisco engineer — became the verb for video calls",origin:"Eric Yuan, a Chinese-born engineer who helped build Cisco's WebEx, founded Zoom in 2011 after Cisco declined his proposal to build a better video platform. He recruited 40 of his WebEx colleagues. Zoom grew slowly until 2020 — when the pandemic made it the fastest-adopted enterprise software in history.",pivots:["2019: IPO at $9B valuation","2020: Daily meeting participants grew from 10M to 300M in 3 months during COVID-19 lockdowns","2021: Failed $15B acquisition of Five9","2022–present: Expanding into Zoom Phone, Zoom Rooms, and AI features to defend against Microsoft Teams"],nearfail:"Zoom's explosive 2020 growth exposed security flaws — 'Zoombombing', end-to-end encryption gaps, and data routing through China caused a major security crisis. Enterprise clients froze deployments. Zoom had to rebuild trust with a 90-day security sprint.",impact:"Zoom turned video calling from a niche enterprise tool into a universal behavior. 'Zoom fatigue' entered the psychological literature. The company's rapid ascent validated the Taiwan-origin tech diaspora in Silicon Valley."}
+];
+
+const logos={
+  "IBM":"IBM","Sony":"SONY","NEC":"NEC","Fujitsu":"FJT","NTT":"NTT",
+  "Microsoft":"MS","Apple":"","Oracle":"ORC","TSMC":"TSM","Amazon":"AMZ",
+  "Google":"G","Netflix":"N","Meta (Facebook)":"f","Tesla":"T","SpaceX":"SX",
+  "Twitter / X":"X","YouTube":"▶","Foxconn":"FOX","ASUS":"ASUS","Acer":"ACR",
+  "MediaTek":"MTK","SoftBank":"SB","Rakuten":"楽","LINE":"L","Nintendo":"任",
+  "Hitachi":"日","Panasonic":"PAN","Sharp":"SHP","Toshiba":"TOS","Honda":"H",
+  "Zoom":"Z"
+};
+function sectorClass(s){return s==='EV-Robotics'?'sc-EV-Robotics':'sc-'+s;}
+function logoMark(name,px){
+  const abbr=logos[name]||(name.slice(0,2).toUpperCase());
+  const size=px||36;
+  return`<div class="logo-mark" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.36)}px">${abbr}</div>`;
+}
+
+const sectorEvents={
+Telecom:[
+  {company:"NEC",     year:1899, type:"founded",  title:"NEC founded",             detail:"Japan's first joint foreign-domestic tech venture — making telephone equipment for a modernising Meiji-era Japan."},
+  {company:"NTT",     year:1952, type:"founded",  title:"NTT established",          detail:"State monopoly created to rebuild Japan's shattered postwar telecom infrastructure."},
+  {company:"NTT",     year:1985, type:"pivot",    title:"NTT privatised",           detail:"Government sells stake, triggering competitive telecom market for the first time. New carriers KDDI and SoftBank emerge as challengers."},
+  {company:"NEC",     year:1990, type:"product",  title:"NEC mobile phones launch", detail:"NEC becomes one of Japan's dominant handset makers under the DoCoMo ecosystem, at its peak controlling ~20% of the Japanese market."},
+  {company:"NTT",     year:1999, type:"product",  title:"i-mode & first emoji",     detail:"NTT DoCoMo launches i-mode — the world's first mobile internet service. Shigetaka Kurita designs the original 176 emoji as part of the interface."},
+  {company:"SoftBank", year:2001,type:"founded",  title:"SoftBank enters broadband", detail:"Masayoshi Son bets on Yahoo! BB broadband in Japan — famously giving away free ADSL modems at train stations. Disrupts NTT's grip on fixed-line internet."},
+  {company:"SoftBank", year:2006,type:"pivot",    title:"SoftBank acquires Vodafone Japan", detail:"$15.6B acquisition transforms SoftBank from an internet company into Japan's third mobile carrier. Son bets the company — it nearly breaks him."},
+  {company:"NTT",     year:2007, type:"product",  title:"NTT FTTH reaches 10M homes", detail:"Japan becomes the world's leading fiber-to-the-home nation, years ahead of the US and Europe. NTT's infrastructure investment pays off."},
+  {company:"SoftBank", year:2008,type:"product",  title:"iPhone exclusive deal",     detail:"SoftBank secures exclusive rights to sell the iPhone in Japan, locking out NTT DoCoMo. iPhone transforms Japan's famously closed handset ecosystem."},
+  {company:"LINE",    year:2011, type:"founded",  title:"LINE born from earthquake", detail:"After the Tōhoku earthquake overwhelms phone networks, NHN Japan engineers build a messaging app in 5 days. LINE reaches 10M users in 50 days."},
+  {company:"SoftBank", year:2013,type:"pivot",    title:"SoftBank acquires Sprint",  detail:"$21.6B US acquisition — Son attempts to build a Pacific mobile empire. Sprint integration struggles for years, eventually merged with T-Mobile in 2020."},
+  {company:"NTT",     year:2015, type:"product",  title:"NTT global cloud expansion", detail:"NTT DATA becomes one of the world's top IT services companies, surpassing $20B in revenue and operating in 50+ countries."},
+  {company:"LINE",    year:2019, type:"pivot",    title:"LINE–Yahoo Japan merger",   detail:"Z Holdings formed, combining LINE's 200M messaging users with Yahoo Japan's commerce and news empire. Creates Japan's largest internet group."},
+  {company:"Rakuten", year:2020, type:"pivot",    title:"Rakuten Mobile launches",   detail:"Japan's first new mobile network operator in 11 years. Rakuten builds a fully cloud-native 4G network from scratch — ambitious, expensive, and loss-making."},
+  {company:"NTT",     year:2021, type:"product",  title:"IOWN photonic network pilot", detail:"NTT begins piloting its all-photonic network vision — replacing copper and silicon with light at the infrastructure layer for 125x power efficiency gains."},
+  {company:"SoftBank", year:2023,type:"product",  title:"SoftBank Japan 5G expansion", detail:"SoftBank achieves 90%+ 5G population coverage in Japan, positioning as the premium network while parent company pivots capital toward AI via ARM."}
+],
+Internet:[
+  {company:"Yahoo Japan", year:1996,type:"founded", title:"Yahoo Japan launches",     detail:"SoftBank and Yahoo Inc. launch Japan's first major internet portal. Son secures exclusive Asia rights — Yahoo Japan will outlive its US parent by decades."},
+  {company:"Amazon",   year:1994, type:"founded",  title:"Amazon founded",            detail:"Jeff Bezos quits his Wall Street hedge fund job and drives cross-country to Seattle. Starts selling books from his garage with $10K of personal capital."},
+  {company:"Netflix",  year:1997, type:"founded",  title:"Netflix founded",           detail:"Reed Hastings and Marc Randolph mail a CD to Hastings' house to see if a disc survives mail. It arrives intact. Netflix is born."},
+  {company:"Google",   year:1998, type:"founded",  title:"Google incorporated",       detail:"Stanford PhD students Larry Page and Sergey Brin get a $100K check from Andy Bechtolsheim before Google is even a legal entity."},
+  {company:"Amazon",   year:1999, type:"crisis",   title:"Dot-com bubble peaks",      detail:"Amazon stock soars to $113 before crashing 90% over two years. Bezos refuses to chase profitability, keeps investing. Analysts call it 'Amazon.bomb'."},
+  {company:"Netflix",  year:2000, type:"crisis",   title:"Netflix offers to sell to Blockbuster", detail:"Netflix approaches Blockbuster to acquire it for $50M. Blockbuster CEO reportedly laughs them out of the room. Blockbuster files for bankruptcy 10 years later."},
+  {company:"Google",   year:2000, type:"product",  title:"AdWords launches",          detail:"Google invents the keyword auction model — turning search intent into targeted advertising. Creates the financial engine that funds the modern internet."},
+  {company:"Amazon",   year:2002, type:"product",  title:"AWS concept born",          detail:"Amazon engineers realise their internal infrastructure tools could be sold to other companies. AWS S3 and EC2 launch publicly in 2006."},
+  {company:"Meta (Facebook)", year:2004,type:"founded", title:"Facebook launched",   detail:"Mark Zuckerberg launches thefacebook.com from his Harvard dorm room. 650 students sign up in the first 24 hours. Authentic identity is the core innovation."},
+  {company:"YouTube",  year:2005, type:"founded",  title:"YouTube founded",           detail:"Three ex-PayPal employees found YouTube in February 2005. The first video is 18 seconds of co-founder Jawed Karim at the San Diego Zoo."},
+  {company:"YouTube",  year:2006, type:"pivot",    title:"Google acquires YouTube",   detail:"$1.65B all-stock deal — 20 months after founding. Viacom sues for $1B one year later. Google's legal resources are essential to YouTube's survival."},
+  {company:"Netflix",  year:2007, type:"pivot",    title:"Netflix launches streaming", detail:"Initially a free add-on for DVD subscribers. Within 3 years streaming becomes the primary product. The DVD business is quietly wound down in 2023."},
+  {company:"Amazon",   year:2007, type:"product",  title:"Kindle & Prime matures",    detail:"Kindle launches, creating the e-book market. Amazon Prime reaches critical mass — free two-day shipping rewires consumer expectations permanently."},
+  {company:"Meta (Facebook)", year:2012,type:"pivot", title:"Instagram acquired $1B", detail:"Facebook buys Instagram for $1B — regulators approve within months. By 2020 it is worth an estimated $100B+. Called the best acquisition in tech history."},
+  {company:"Netflix",  year:2013, type:"product",  title:"House of Cards — originals begin", detail:"Netflix releases its first original series, all episodes at once, inventing binge culture. The content arms race begins; Netflix will spend $17B+ annually on content by 2023."},
+  {company:"Amazon",   year:2015, type:"product",  title:"AWS profit revealed",       detail:"Amazon breaks out AWS financials for the first time — it is generating more operating profit than all of Amazon retail. AWS alone justifies Amazon's entire market cap."},
+  {company:"Meta (Facebook)", year:2021,type:"crisis",  title:"Meta metaverse pivot", detail:"Zuckerberg rebrands to Meta and bets the company on the metaverse. Over the next 18 months Meta loses $46B+ on Reality Labs. Stock drops 76%."},
+  {company:"Meta (Facebook)", year:2023,type:"pivot",   title:"'Year of efficiency' + AI pivot", detail:"After metaverse losses, Meta lays off 21,000 (25% of workforce), doubles down on AI and Reels. Revenue and stock recover dramatically."}
+],
+Software:[
+  {company:"IBM",      year:1911, type:"founded",  title:"IBM's predecessor founded", detail:"Computing-Tabulating-Recording Company formed from three 19th-century firms. Makes scales, time recorders, and punch-card tabulators."},
+  {company:"Fujitsu",  year:1935, type:"founded",  title:"Fujitsu founded",           detail:"Spinoff from Fuji Electric to make telephone equipment. Will become Japan's dominant mainframe maker by the 1970s."},
+  {company:"IBM",      year:1964, type:"product",  title:"System/360 mainframe",      detail:"IBM's System/360 defines the modern computer industry. Runs 70% of the world's computers by the 1970s. Sets the compatibility standard that persists for decades."},
+  {company:"Microsoft",year:1975, type:"founded",  title:"Microsoft founded",         detail:"Bill Gates (19) and Paul Allen (22) found Microsoft in Albuquerque. First product: a BASIC interpreter for the Altair 8800 microcomputer."},
+  {company:"Apple",    year:1976, type:"founded",  title:"Apple founded",             detail:"Steve Jobs, Steve Wozniak, and Ronald Wayne found Apple in a garage in Los Altos. Wayne sells his 10% stake back for $800."},
+  {company:"Oracle",   year:1977, type:"founded",  title:"Oracle founded",            detail:"Larry Ellison, Bob Miner, and Ed Oates found Software Development Laboratories. Inspired by an IBM research paper on relational databases they read in a journal."},
+  {company:"Microsoft",year:1980, type:"pivot",    title:"MS-DOS deal with IBM",      detail:"Gates agrees to supply IBM an OS he doesn't yet own. Buys QDOS for $50K, includes a non-exclusive clause. Within a year MS-DOS is licensed to 70 companies."},
+  {company:"Apple",    year:1984, type:"product",  title:"Macintosh launches",        detail:"The Macintosh introduces the graphical user interface to mainstream consumers. 'It is insanely great' becomes the unofficial tagline."},
+  {company:"Microsoft",year:1985, type:"product",  title:"Windows 1.0 ships",        detail:"Microsoft's first graphical OS. Crude by modern standards but establishes the platform that will eventually run on a billion computers."},
+  {company:"Oracle",   year:1990, type:"crisis",   title:"Oracle accounting crisis",  detail:"Oracle acknowledges premature revenue recognition. Stock drops 80%. Ellison restructures aggressively — the company survives and recovers."},
+  {company:"IBM",      year:1993, type:"crisis",   title:"IBM $8B loss — near breakup", detail:"IBM posts the largest US corporate loss in history. New CEO Lou Gerstner halts a planned breakup and bets on services. One of the greatest corporate turnarounds in history."},
+  {company:"Apple",    year:1997, type:"crisis",   title:"Apple 90 days from bankruptcy", detail:"Apple receives a $150M investment from rival Microsoft. Steve Jobs returns. The iMac, iPod, and iPhone follow in rapid succession."},
+  {company:"Microsoft",year:2001, type:"crisis",   title:"DOJ antitrust trial",       detail:"US government nearly breaks Microsoft into two companies. The eventual settlement leaves Microsoft intact but chastened — and distracted from emerging threats like search and mobile."},
+  {company:"Apple",    year:2007, type:"product",  title:"iPhone launches",           detail:"Steve Jobs announces a device that is 'an iPod, a phone, and an internet communicator.' The smartphone era begins. Nokia and BlackBerry never recover."},
+  {company:"Microsoft",year:2014, type:"pivot",    title:"Satya Nadella becomes CEO", detail:"Nadella kills the 'devices and services' strategy, bets on Azure cloud and open-source. Within 5 years Microsoft becomes the world's most valuable company."},
+  {company:"Apple",    year:2020, type:"product",  title:"Apple Silicon (M1)",        detail:"Apple replaces Intel chips with its own ARM-based M1. Performance and efficiency gains shock the industry. Intel loses its most prestigious customer."},
+  {company:"Microsoft",year:2023, type:"pivot",    title:"Copilot + OpenAI integration", detail:"Microsoft integrates GPT-4 into every product — Word, Excel, Teams, Bing, Azure. A $10B bet on OpenAI reshapes Microsoft's entire product roadmap."}
+],
+"EV-Robotics":[
+  {company:"Honda",    year:1948, type:"founded",  title:"Honda Motor founded",       detail:"Soichiro Honda attaches war-surplus two-stroke engines to bicycles in postwar Japan. Writes letters to 18,000 bicycle shop owners. 3,000 respond, providing startup capital."},
+  {company:"Honda",    year:1959, type:"product",  title:"Honda enters US motorcycles", detail:"'You meet the nicest people on a Honda' campaign completely reverses the motorcycle's outlaw image. Honda becomes the world's largest motorcycle maker."},
+  {company:"Honda",    year:1970, type:"product",  title:"CVCC engine beats Clean Air Act", detail:"Honda's CVCC engine meets US emission standards without a catalytic converter — humiliating American automakers who lobbied to weaken the law."},
+  {company:"Honda",    year:2000, type:"product",  title:"ASIMO humanoid robot",      detail:"Honda unveils ASIMO — the world's most advanced bipedal robot. Years ahead of any competitor. Inspires a generation of roboticists globally."},
+  {company:"Tesla",    year:2003, type:"founded",  title:"Tesla founded",             detail:"Martin Eberhard and Marc Tarpenning found Tesla Motors. Elon Musk leads the Series A in 2004, contributing $6.5M."},
+  {company:"SpaceX",   year:2002, type:"founded",  title:"SpaceX founded",            detail:"Elon Musk founds SpaceX after being quoted $8M per rocket by Russian manufacturers. Goal: reduce space access costs by 10x to make humanity multiplanetary."},
+  {company:"Tesla",    year:2008, type:"product",  title:"Tesla Roadster launches",   detail:"First production electric vehicle with over 200 miles of range. Proves EVs can be high-performance and desirable. Built on Lotus Elise platform."},
+  {company:"SpaceX",   year:2008, type:"crisis",   title:"SpaceX & Tesla near bankruptcy", detail:"Three Falcon 1 failures nearly kill SpaceX. Tesla's Christmas Eve financing round closes in the final hour before payroll bounces. Musk has no money left."},
+  {company:"SpaceX",   year:2015, type:"product",  title:"First orbital booster landing", detail:"Falcon 9 first stage lands itself back at the launch site. Reusable rocketry becomes real. Launch costs begin a decade-long decline."},
+  {company:"Tesla",    year:2017, type:"crisis",   title:"Model 3 'production hell'", detail:"Tesla promises 5,000 Model 3 per week; delivers 793. Musk sleeps on the factory floor. The company nearly runs out of cash again before production stabilises."},
+  {company:"SpaceX",   year:2020, type:"product",  title:"Crew Dragon — humans to ISS", detail:"First crewed orbital launch from US soil since the Space Shuttle retired in 2011. SpaceX becomes the primary US crew transport provider for NASA."},
+  {company:"Tesla",    year:2020, type:"pivot",    title:"Tesla joins S&P 500",       detail:"Tesla added to S&P 500, triggering massive index fund buying. Stock increases 10x in a single year. Tesla briefly becomes the world's most valuable automaker."},
+  {company:"Honda",    year:2024, type:"pivot",    title:"Honda-Sony EV partnership", detail:"Honda and Sony announce 'Afeela' EV brand — a software-defined vehicle combining Honda's manufacturing with Sony's entertainment and sensor technology."}
+],
+Semiconductors:[
+  {company:"Fujitsu",  year:1959, type:"product",  title:"Fujitsu first transistor computer", detail:"Fujitsu builds Japan's first commercially sold transistor-based computer — the FACOM 222. Establishes Fujitsu as Japan's leading computing company."},
+  {company:"TSMC",     year:1987, type:"founded",  title:"TSMC founded",             detail:"Morris Chang, 56, founds TSMC with a radical idea: manufacture chips for others without designing any. Intel, TI, AMD, Sony, and Motorola all reject his investment pitch. Only Philips says yes."},
+  {company:"TSMC",     year:1994, type:"pivot",    title:"TSMC IPO — $2B market cap", detail:"Taiwan Stock Exchange listing. Revenue hits $1B the following year. The foundry model is proven. A wave of fabless chip design companies begins to emerge."},
+  {company:"MediaTek", year:1997, type:"founded",  title:"MediaTek founded",          detail:"UMC spinoff focused initially on CD-ROM chips. Will pivot to mobile chipsets and eventually surpass Qualcomm in smartphone chip volume by 2021."},
+  {company:"TSMC",     year:2001, type:"product",  title:"TSMC 130nm process",        detail:"TSMC reaches leading-edge process parity with Intel and IBM — a milestone that would have seemed impossible 10 years earlier. The foundry model is no longer a second-tier option."},
+  {company:"TSMC",     year:2008, type:"pivot",    title:"Apple chooses TSMC",        detail:"Apple selects TSMC to manufacture the A-series chips for iPhone. The relationship eventually makes TSMC irreplaceable — and Apple its largest customer at ~25% of revenue."},
+  {company:"MediaTek", year:2010, type:"product",  title:"MediaTek powers shanzhai boom", detail:"MediaTek's turnkey mobile chip platform powers hundreds of Chinese no-brand phone makers — the shanzhai ecosystem. Hundreds of millions of affordable smartphones result."},
+  {company:"TSMC",     year:2015, type:"product",  title:"TSMC 16nm FinFET — pulls ahead", detail:"TSMC's 16nm FinFET process is adopted by Apple, Nvidia, and Qualcomm — companies that previously used Samsung. TSMC begins its decisive technology lead."},
+  {company:"MediaTek", year:2019, type:"product",  title:"Dimensity 5G chips launch", detail:"MediaTek's Dimensity series brings 5G to mid-range phones at a fraction of Qualcomm's price. Opens 5G to emerging markets 2 years ahead of schedule."},
+  {company:"TSMC",     year:2020, type:"crisis",   title:"US bans TSMC from supplying Huawei", detail:"US export controls bar TSMC from making chips for Huawei. TSMC loses ~$8B in annual revenue overnight. Huawei's smartphone business collapses within two years."},
+  {company:"MediaTek", year:2021, type:"pivot",    title:"MediaTek surpasses Qualcomm", detail:"MediaTek becomes the world's top smartphone chipmaker by volume for the first time, shipping more chips than Qualcomm. A remarkable climb for a company once seen as a 'cheap chip' maker."},
+  {company:"TSMC",     year:2022, type:"pivot",    title:"TSMC Arizona groundbreaking", detail:"Under US government pressure, TSMC begins a $40B fab investment in Arizona — the largest foreign investment in US semiconductor history. Chang expresses public skepticism about US cost competitiveness."},
+  {company:"TSMC",     year:2024, type:"product",  title:"TSMC 2nm — world's most advanced chip", detail:"TSMC begins risk production of 2nm process — the most advanced semiconductor manufacturing in the world. Nvidia, Apple, and AMD are first customers for AI and mobile chips."}
+]
+};
+
+const sectorBands={
+Telecom:[
+  {ys:1985,ye:1988,label:"Japanese telecom deregulation",color:"#EF9F27",detail:"Japan's 1985 NTT privatisation and 1987 new carrier licences shatter a 30-year monopoly. Competition drives rapid infrastructure investment across the sector."},
+  {ys:1997,ye:2002,label:"3G/mobile internet era",color:"#854F0B",detail:"Japan leads the world into mobile internet. NTT DoCoMo's i-mode (1999) gives Japan a 5-year head start on the rest of the world in mobile data services."},
+  {ys:2007,ye:2009,label:"iPhone disrupts Japanese market",color:"#EF9F27",detail:"Apple's iPhone shatters Japan's closed handset ecosystem — 'Galápagos phones' (highly evolved but isolated Japanese devices) lose their domestic dominance almost overnight."},
+  {ys:2019,ye:2021,label:"5G rollout",color:"#854F0B",detail:"All major Japanese carriers race to deploy 5G networks. Rakuten Mobile enters as a disruptive fourth operator, driving down prices across the sector."}
+],
+Internet:[
+  {ys:1999,ye:2002,label:"Dot-com bubble & crash",color:"#E24B4A",detail:"NASDAQ peaks in March 2000 then falls 78% over 30 months. Hundreds of internet companies fold. Amazon loses 90% of its market cap but survives. Google is barely affected — it goes public in 2004."},
+  {ys:2007,ye:2010,label:"Smartphone & mobile web era",color:"#378ADD",detail:"The iPhone (2007) and Android (2008) transform the internet from a desktop to a pocket experience. Companies that adapt (Facebook, Google) thrive; those that don't (Yahoo, MySpace) decline."},
+  {ys:2020,ye:2021,label:"COVID-19 digital acceleration",color:"#639922",detail:"Global lockdowns trigger the fastest consumer internet adoption in history. Netflix adds 36M subscribers in 2020. Amazon's revenue grows $100B in a single year. Zoom goes from 10M to 300M daily users in 3 months."},
+  {ys:2022,ye:2024,label:"AI disruption begins",color:"#7F77DD",detail:"ChatGPT launches November 2022. Every major internet company reorients around generative AI. Google's search monopoly is challenged for the first time in two decades."}
+],
+Software:[
+  {ys:1975,ye:1985,label:"PC revolution",color:"#5DCAA5",detail:"The personal computer goes from hobbyist toy to business necessity in a single decade. Apple, Microsoft, and IBM define the era. IBM's open architecture creates the clone market — and accidentally hands Microsoft and Intel a monopoly."},
+  {ys:1993,ye:1997,label:"Internet browser era",color:"#1D9E75",detail:"Netscape's IPO in 1995 triggers the dot-com gold rush. Microsoft responds with Internet Explorer, distributes it free with Windows, and wins the 'browser wars' — but earns an antitrust conviction in the process."},
+  {ys:2007,ye:2012,label:"Mobile OS war",color:"#5DCAA5",detail:"iOS (2007) and Android (2008) create a new computing platform. Microsoft, Nokia, and BlackBerry — dominant in desktop or early mobile — all fail to adapt fast enough."},
+  {ys:2020,ye:2024,label:"Cloud & AI convergence",color:"#0F6E56",detail:"Azure, AWS, and Google Cloud become the infrastructure layer for AI. Microsoft's $10B OpenAI bet transforms its competitive position. Every enterprise software company must rebuild around AI or risk obsolescence."}
+],
+"EV-Robotics":[
+  {ys:1970,ye:1975,label:"Clean Air Act crisis",color:"#F0997B",detail:"The US Clean Air Act (1970) demands dramatic emissions cuts. US automakers lobby against it. Honda's CVCC engine meets standards without a catalytic converter — humiliating Detroit and reshaping global auto R&D."},
+  {ys:2003,ye:2008,label:"EV first wave",color:"#D85A30",detail:"Tesla founded (2003), GM discontinues the EV1 (2003), Toyota Prius goes global. The modern EV era begins as a fringe movement — Musk, Eberhard, and a handful of believers against the entire auto industry."},
+  {ys:2017,ye:2020,label:"Global EV race begins",color:"#F0997B",detail:"China mandates EV quotas (2017). Every major automaker announces EV programs. Tesla's Model 3 proves mass-market EVs are viable. The traditional combustion engine's dominance is no longer assumed."},
+  {ys:2022,ye:2025,label:"Humanoid robot moment",color:"#D85A30",detail:"Tesla Optimus, Boston Dynamics Atlas, Honda's ASIMO successor, and a wave of Chinese humanoid robots. The robotics sector's 'ChatGPT moment' — AI-driven motion control suddenly makes general-purpose robots feasible."}
+],
+Semiconductors:[
+  {ys:1987,ye:1994,label:"Foundry model proves itself",color:"#AFA9EC",detail:"TSMC's pure-play foundry model is initially dismissed. By 1994 it is profitable and credible. The fabless chip design industry — Qualcomm, Nvidia, ARM — begins to take off because TSMC exists."},
+  {ys:2000,ye:2003,label:"Dot-com chip glut",color:"#E24B4A",detail:"The dot-com crash triggers a severe semiconductor downturn. Global chip overcapacity. DRAM prices collapse. Many Japanese chipmakers (NEC, Hitachi, Toshiba) exit consumer chip markets permanently."},
+  {ys:2016,ye:2020,label:"TSMC pulls decisively ahead",color:"#7F77DD",detail:"TSMC's 7nm and 5nm processes leave Intel behind for the first time in history. Apple, AMD, Nvidia, and Qualcomm all choose TSMC over Intel's foundry. Intel's manufacturing lead, held since the 1970s, is broken."},
+  {ys:2020,ye:2024,label:"Geopolitical chip wars",color:"#533AB7",detail:"US export controls target Huawei (2020) then China broadly (2022). CHIPS Act passes ($52B for US fabs). TSMC under pressure to build in Arizona and Japan. Semiconductors become geopolitical infrastructure."}
+]
+};
+
+let activeLaneSectors=new Set(['Telecom']);
+
+function renderSectorLane(){
+  const sectorLabels={'Telecom':'Telecom','Internet':'Internet & social','Software':'Software & OS','EV-Robotics':'EV & robotics','Semiconductors':'Semiconductors'};
+  const sectorColors={'Telecom':'#EF9F27','Internet':'#85B7EB','Software':'#5DCAA5','EV-Robotics':'#F0997B','Semiconductors':'#AFA9EC'};
+  const typeColors={founded:'#5DCAA5',product:'#85B7EB',pivot:'#EF9F27',crisis:'#E24B4A'};
+
+  const GLOBAL_MIN=1885, GLOBAL_MAX=2027, PX_PER_YEAR=14;
+  const LABEL_W=130, RIGHT_PAD=32, ROW_H=60, DOT_R=7;
+  const AXIS_H=36, BAND_NOTCH=20, TICK_H=20, SEC_GAP=28;
+  const HEADER_H=20;
+
+  const totalTimeW=(GLOBAL_MAX-GLOBAL_MIN)*PX_PER_YEAR+RIGHT_PAD;
+  const xOf=year=>(year-GLOBAL_MIN)*PX_PER_YEAR;
+
+  const ticks=[];
+  for(let y=Math.ceil(GLOBAL_MIN/5)*5;y<=GLOBAL_MAX;y+=5)ticks.push(y);
+
+  const activeSectors=[...activeLaneSectors];
+  const multi=activeSectors.length>1;
+
+  // ── compute body height (axis strip is separate, not included here) ──
+  let bodyH=0;
+  activeSectors.forEach((s,si)=>{
+    const n=[...new Set((sectorEvents[s]||[]).map(e=>e.company))].length;
+    if(multi) bodyH+=TICK_H;
+    bodyH+=HEADER_H + n*ROW_H + BAND_NOTCH;
+    if(si<activeSectors.length-1) bodyH+=SEC_GAP;
+  });
+  bodyH+=8;
+
+  // ── axis SVG (above scroll area, no label offset needed) ──
+  const axisSVG=(()=>{
+    let s=`<svg width="${totalTimeW}" height="${AXIS_H}" xmlns="http://www.w3.org/2000/svg" style="display:block">`;
+    ticks.forEach(y=>{
+      const x=xOf(y), major=y%10===0;
+      s+=`<line x1="${x}" y1="${major?0:AXIS_H/2}" x2="${x}" y2="${AXIS_H}" stroke="${major?'#ccc':'#e8e8e3'}" stroke-width="${major?1:.5}"/>`;
+      if(major) s+=`<text x="${x}" y="${AXIS_H-5}" text-anchor="middle" font-size="11" fill="#bbb" font-family="-apple-system,sans-serif">${y}</text>`;
+    });
+    return s+'</svg>';
+  })();
+
+  let bod=`<svg width="${totalTimeW}" height="${bodyH}" xmlns="http://www.w3.org/2000/svg" style="display:block">`;
+  let lbl=`<svg width="${LABEL_W}" height="${bodyH}" xmlns="http://www.w3.org/2000/svg" style="display:block">`;
+
+  // global background grid
+  ticks.forEach(y=>{
+    const x=xOf(y), major=y%10===0;
+    bod+=`<line x1="${x}" y1="0" x2="${x}" y2="${bodyH}" stroke="${major?'#e8e8e3':'#f5f5f3'}" stroke-width="${major?1:.5}"/>`;
+  });
+
+  let cy=0;
+  activeSectors.forEach((sec,si)=>{
+    const coList=[...new Set((sectorEvents[sec]||[]).map(e=>e.company))];
+    const bands=sectorBands[sec]||[];
+    const ac=sectorColors[sec];
+
+    // ── per-sector tick row (multi-sector only) ──
+    if(multi){
+      lbl+=`<rect x="0" y="${cy}" width="${LABEL_W}" height="${TICK_H}" fill="${ac}" opacity="0.07"/>`;
+      lbl+=`<line x1="${LABEL_W-1}" y1="${cy}" x2="${LABEL_W-1}" y2="${cy+TICK_H}" stroke="#ddd" stroke-width="1"/>`;
+      ticks.forEach(y=>{
+        const x=xOf(y), major=y%10===0, mid5=y%5===0&&!major;
+        if(major){
+          bod+=`<line x1="${x}" y1="${cy}" x2="${x}" y2="${cy+TICK_H}" stroke="${ac}" stroke-width="1" opacity="0.5"/>`;
+          bod+=`<text x="${x}" y="${cy+TICK_H-4}" text-anchor="middle" font-size="9" fill="${ac}" opacity="0.8" font-family="-apple-system,sans-serif">${y}</text>`;
+        } else if(mid5){
+          bod+=`<line x1="${x}" y1="${cy+TICK_H*0.5}" x2="${x}" y2="${cy+TICK_H}" stroke="${ac}" stroke-width=".5" opacity="0.3"/>`;
+        }
+      });
+      cy+=TICK_H;
+    }
+
+    // ── sector header stripe ──
+    lbl+=`<rect x="0" y="${cy}" width="${LABEL_W}" height="${HEADER_H}" fill="${ac}" opacity="0.15"/>`;
+    lbl+=`<text x="6" y="${cy+14}" font-size="11" font-weight="700" fill="${ac}" font-family="-apple-system,sans-serif">${sectorLabels[sec]}</text>`;
+    lbl+=`<line x1="${LABEL_W-1}" y1="${cy}" x2="${LABEL_W-1}" y2="${cy+HEADER_H}" stroke="#ddd" stroke-width="1"/>`;
+    bod+=`<rect x="0" y="${cy}" width="${totalTimeW}" height="${HEADER_H}" fill="${ac}" opacity="0.05"/>`;
+    cy+=HEADER_H;
+
+    const rowsY=cy;
+
+    // ── macro bands ──
+    bands.forEach((b,bi)=>{
+      const x1=xOf(b.ys), x2=xOf(b.ye);
+      const bh=coList.length*ROW_H, ny=rowsY+bh, nx=(x1+x2)/2;
+      bod+=`<rect x="${x1}" y="${rowsY}" width="${x2-x1}" height="${bh}" rx="4" fill="${b.color}" opacity="0.10" class="band-rect" data-sec="${sec}" data-bi="${bi}"/>`;
+      const tw=Math.min(x2-x1-4,170);
+      bod+=`<rect x="${nx-tw/2}" y="${ny}" width="${tw}" height="${BAND_NOTCH}" rx="3" fill="${b.color}" opacity="0.22" class="band-tab" data-sec="${sec}" data-bi="${bi}"/>`;
+      bod+=`<text x="${nx}" y="${ny+13}" text-anchor="middle" font-size="9.5" fill="${b.color}" font-weight="600" font-family="-apple-system,sans-serif" class="band-tab-lbl" data-sec="${sec}" data-bi="${bi}" style="pointer-events:none">${b.label}</text>`;
+    });
+
+    // ── company rows ──
+    coList.forEach((co,ci)=>{
+      const ry=rowsY+ci*ROW_H, my=ry+ROW_H/2;
+      if(ci%2===0) bod+=`<rect x="0" y="${ry}" width="${totalTimeW}" height="${ROW_H}" fill="#fafaf9" opacity="0.5"/>`;
+
+      const abbr=(logos[co]||co.slice(0,2).toUpperCase());
+      lbl+=`<rect x="0" y="${ry}" width="${LABEL_W}" height="${ROW_H}" fill="${ci%2===0?'#fafaf9':'#fff'}"/>`;
+      lbl+=`<rect x="4" y="${my-13}" width="24" height="24" rx="5" fill="${ac}" opacity="0.18"/>`;
+      lbl+=`<text x="16" y="${my+5}" text-anchor="middle" font-size="9" font-weight="700" fill="${ac}" font-family="-apple-system,sans-serif">${abbr.slice(0,3)}</text>`;
+      lbl+=`<text x="34" y="${my+4}" font-size="11" font-weight="600" fill="#333" font-family="-apple-system,sans-serif">${co}</text>`;
+      lbl+=`<line x1="${LABEL_W-1}" y1="${ry}" x2="${LABEL_W-1}" y2="${ry+ROW_H}" stroke="#ddd" stroke-width="1"/>`;
+
+      bod+=`<line x1="0" y1="${my}" x2="${totalTimeW}" y2="${my}" stroke="#e8e8e3" stroke-width="1"/>`;
+
+      const ces=(sectorEvents[sec]||[]).filter(e=>e.company===co);
+      ces.forEach((ev,ei)=>{
+        const ex=xOf(ev.year), tc=typeColors[ev.type]||'#bbb';
+        bod+=`<circle cx="${ex}" cy="${my}" r="${DOT_R}" fill="${tc}" stroke="#fff" stroke-width="2" class="evt-dot" data-sec="${sec}" data-co="${co}" data-ei="${ei}" style="cursor:pointer"/>`;
+        const prevX=ei>0?xOf(ces[ei-1].year):xOf(GLOBAL_MIN);
+        const ly=(ex-prevX<36&&ei>0)?my-DOT_R-16:my-DOT_R-7;
+        bod+=`<text x="${ex}" y="${ly}" text-anchor="middle" font-size="9" fill="#aaa" font-family="-apple-system,sans-serif" style="pointer-events:none">${ev.year}</text>`;
+      });
+    });
+
+    cy+=coList.length*ROW_H+BAND_NOTCH;
+
+    // ── gap + separator between sectors ──
+    if(si<activeSectors.length-1){
+      lbl+=`<rect x="0" y="${cy}" width="${LABEL_W}" height="${SEC_GAP}" fill="#f7f7f5"/>`;
+      lbl+=`<line x1="${LABEL_W-1}" y1="${cy}" x2="${LABEL_W-1}" y2="${cy+SEC_GAP}" stroke="#ddd" stroke-width="1"/>`;
+      bod+=`<rect x="0" y="${cy}" width="${totalTimeW}" height="${SEC_GAP}" fill="#f7f7f5" opacity="0.8"/>`;
+      bod+=`<line x1="0" y1="${cy+SEC_GAP/2}" x2="${totalTimeW}" y2="${cy+SEC_GAP/2}" stroke="#ccc" stroke-width="1"/>`;
+      cy+=SEC_GAP;
+    }
+  });
+
+  lbl+=`</svg>`;
+  bod+=`</svg>`;
+
+  const legendItems=Object.entries(typeColors).map(([k,v])=>
+    `<span style="display:inline-flex;align-items:center;gap:5px;margin-right:12px;font-size:12px;color:#666"><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="${v}"/></svg>${k}</span>`
+  ).join('');
+  const bandLeg=`<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#999"><svg width="14" height="10"><rect x="0" y="1" width="14" height="8" rx="2" fill="#888" opacity="0.2"/></svg>macro event band</span>`;
+
+  const picker=Object.entries(sectorLabels).map(([k,v])=>{
+    const on=activeLaneSectors.has(k);
+    return`<button class="sector-pill sp-${k}${on?' active':''}" onclick="toggleLaneSector('${k}')">${v}</button>`;
+  }).join('');
+
+  return`
+  <div class="lane-controls">
+    <span class="section-label">Sectors</span>${picker}
+    <span style="font-size:11px;color:#bbb;margin-left:4px">(select multiple to stack)</span>
+  </div>
+  <div style="margin-bottom:.75rem;display:flex;flex-wrap:wrap;align-items:center;gap:4px">${legendItems}${bandLeg}</div>
+  <div style="display:flex;align-items:flex-start">
+    <div style="flex-shrink:0;width:${LABEL_W}px">
+      <div style="height:${AXIS_H}px;background:#fafaf9;border-right:1px solid #ddd;border-bottom:1px solid #e8e8e3"></div>
+      ${lbl}
+    </div>
+    <div style="overflow-x:auto;flex:1;min-width:0">
+      ${axisSVG}
+      ${bod}
+    </div>
+  </div>`;
+}
+
+// ── Tooltip ──
+document.addEventListener('mouseover',function(e){
+  const tip=document.getElementById('lane-tip');
+  const dot=e.target.closest('.evt-dot');
+  const tab=e.target.closest('.band-tab,.band-rect,.band-tab-lbl');
+  if(dot){
+    const sec=dot.getAttribute('data-sec');
+    const co=dot.getAttribute('data-co');
+    const ei=parseInt(dot.getAttribute('data-ei'));
+    const ev=(sectorEvents[sec]||[]).filter(x=>x.company===co)[ei];
+    if(ev){tip.innerHTML=`<strong>${ev.year} · ${ev.company}</strong><br>${ev.title}<br><span style="opacity:.8;font-size:11px">${ev.detail}</span>`;tip.style.display='block';}
+  } else if(tab){
+    const sec=tab.getAttribute('data-sec');
+    const bi=parseInt(tab.getAttribute('data-bi'));
+    const band=(sectorBands[sec]||[])[bi];
+    if(band){tip.innerHTML=`<strong>${band.ys}–${band.ye} · ${band.label}</strong><br><span style="opacity:.8;font-size:11px">${band.detail}</span>`;tip.style.display='block';}
+  } else {
+    tip.style.display='none';
+  }
+});
+document.addEventListener('mousemove',function(e){
+  const tip=document.getElementById('lane-tip');
+  if(tip.style.display==='block'){
+    tip.style.left=(e.clientX+14)+'px';
+    tip.style.top=(e.clientY-10)+'px';
+    if(e.clientX+280>window.innerWidth) tip.style.left=(e.clientX-280)+'px';
+  }
+});
+document.addEventListener('mouseleave',()=>{document.getElementById('lane-tip').style.display='none';},true);
+
+// ── State ──
+let activeFilters={sector:new Set(['Software','Internet','Telecom','EV-Robotics','Semiconductors']),region:new Set(['USA','Japan','Taiwan'])};
+let currentView='timeline';
+let searchQuery='';
+let expandedCards=new Set();
+
+// ── Core functions ──
+function switchView(v){
+  currentView=v;
+  ['timeline','grid','compare','sectorlane'].forEach(x=>{
+    const el=document.getElementById('btn-'+x);
+    if(el) el.classList.toggle('active',x===v);
+  });
+  const fr=document.getElementById('filter-row');
+  const st=document.getElementById('stats');
+  if(v==='sectorlane'){fr.style.display='none';st.style.display='none';}
+  else{fr.style.display='';st.style.display='';}
+  render();
+}
+
+function toggleLaneSector(s){
+  if(activeLaneSectors.has(s)){if(activeLaneSectors.size>1) activeLaneSectors.delete(s);}
+  else activeLaneSectors.add(s);
+  render();
+}
+
+function toggleFilter(el,type,val){
+  if(activeFilters[type].has(val)){activeFilters[type].delete(val);el.classList.remove('active');}
+  else{activeFilters[type].add(val);el.classList.add('active');}
+  render();
+}
+
+function getFiltered(){
+  return companies.filter(c=>{
+    if(!activeFilters.sector.has(c.sector)) return false;
+    if(!activeFilters.region.has(c.region)) return false;
+    if(searchQuery){
+      const q=searchQuery.toLowerCase();
+      if(!c.name.toLowerCase().includes(q)&&!c.tagline.toLowerCase().includes(q)&&!c.origin.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  }).sort((a,b)=>a.year-b.year);
+}
+
+function sectorBadge(s){const label=s==='EV-Robotics'?'EV & Robotics':s;return`<span class="badge ${s}">${label}</span>`;}
+function regionBadge(r){return`<span class="badge region">${r}</span>`;}
+
+function renderTimeline(list){
+  if(!list.length) return`<div class="empty">No companies match your filters.</div>`;
+  const ERAS=[[0,'Before 1950'],[1950,'1950s–60s'],[1970,'1970s–80s'],[1990,'1990s'],[2000,'2000s'],[2010,'2010s'],[2020,'2020s']];
+  let html='<div class="timeline">';
+  let lastEra='';
+  list.forEach(c=>{
+    let eraLabel='Before 1950';
+    for(let i=ERAS.length-1;i>=0;i--){if(c.year>=ERAS[i][0]){eraLabel=ERAS[i][1];break;}}
+    if(eraLabel!==lastEra){html+=`<div class="era-header">${eraLabel}</div>`;lastEra=eraLabel;}
+    const isExp=expandedCards.has(c.id);
+    html+=`<div class="card ${sectorClass(c.sector)}${isExp?' expanded':''}" onclick="toggleCard(${c.id})">
+      <div class="card-head">${logoMark(c.name,36)}<div class="card-text"><div class="company-name">${c.name}</div><div class="tagline">${c.tagline}</div></div><div class="year-badge">${c.year}</div></div>
+      <div class="card-meta">${sectorBadge(c.sector)}${regionBadge(c.region)}</div>
+      <div class="expand-body">
+        <div class="section"><div class="section-title">Origin story</div><div class="section-text">${c.origin}</div></div>
+        ${c.pivots&&c.pivots.length?`<div class="section"><div class="section-title">Pivotal moments</div>${c.pivots.map(p=>`<div class="pivot">${p}</div>`).join('')}</div>`:''}
+        ${c.nearfail?`<div class="section"><div class="section-title">Near-failure moment</div><div class="near-fail">${c.nearfail}</div></div>`:''}
+        ${c.impact?`<div class="section"><div class="section-title">Cultural & industry impact</div><div class="section-text">${c.impact}</div></div>`:''}
+      </div></div>`;
+  });
+  return html+'</div>';
+}
+
+function renderGrid(list){
+  if(!list.length) return`<div class="empty">No companies match your filters.</div>`;
+  return`<div class="grid-view">${list.map(c=>`
+    <div class="grid-card ${sectorClass(c.sector)}" onclick="expandAndTimeline(${c.id})">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem">${logoMark(c.name,32)}<div class="year-badge">${c.year}</div></div>
+      <div class="company-name" style="font-size:14px">${c.name}</div>
+      <div class="tagline" style="font-size:12px;margin-top:3px">${c.tagline}</div>
+      <div style="margin-top:.5rem;display:flex;gap:4px;flex-wrap:wrap">${sectorBadge(c.sector)}${regionBadge(c.region)}</div>
+    </div>`).join('')}</div>`;
+}
+
+function renderCompare(list){
+  const sectors=['Software','Internet','Telecom','EV-Robotics','Semiconductors'];
+  const regions=['USA','Japan','Taiwan'];
+  let html=`<div class="compare-wrap"><table class="cmp"><thead><tr><th>Sector</th>${regions.map(r=>`<th>${r}</th>`).join('')}<th>Count</th></tr></thead><tbody>`;
+  sectors.forEach(s=>{
+    const row=list.filter(c=>c.sector===s);
+    html+=`<tr><td>${s==='EV-Robotics'?'EV & Robotics':s}</td>`;
+    regions.forEach(r=>{html+=`<td>${list.filter(c=>c.sector===s&&c.region===r).map(c=>`<span class="cmp-link" onclick="expandAndTimeline(${c.id})">${c.name} (${c.year})</span>`).join('')}</td>`;});
+    html+=`<td style="font-weight:500;text-align:center">${row.length}</td></tr>`;
+  });
+  html+=`</tbody></table></div>`;
+  const sorted=[...list].sort((a,b)=>a.year-b.year);
+  if(sorted.length) html+=`<div style="margin-top:1rem;font-size:13px;color:#999">Oldest: <strong style="color:#555">${sorted[0].name}</strong> (${sorted[0].year}) · Newest: <strong style="color:#555">${sorted[sorted.length-1].name}</strong> (${sorted[sorted.length-1].year}) · Total: ${list.length}</div>`;
+  return html;
+}
+
+function toggleCard(id){
+  if(expandedCards.has(id)) expandedCards.delete(id); else expandedCards.add(id);
+  render();
+}
+
+function expandAndTimeline(id){
+  expandedCards.add(id);
+  switchView('timeline');
+  setTimeout(()=>{
+    document.querySelectorAll('.card').forEach(el=>{
+      if(el.getAttribute('onclick')&&el.getAttribute('onclick').includes('('+id+')'))
+        el.scrollIntoView({behavior:'smooth',block:'center'});
+    });
+  },80);
+}
+
+function render(){
+  const vc=document.getElementById('view-container');
+  if(currentView==='sectorlane'){vc.innerHTML=renderSectorLane();return;}
+  const list=getFiltered();
+  document.getElementById('stats').textContent=`Showing ${list.length} of ${companies.length} companies`;
+  if(currentView==='timeline') vc.innerHTML=renderTimeline(list);
+  else if(currentView==='grid') vc.innerHTML=renderGrid(list);
+  else vc.innerHTML=renderCompare(list);
+}
+
+document.getElementById('search').addEventListener('input',function(){searchQuery=this.value;render();});
+render();
+</script>
+</body>
+</html>
